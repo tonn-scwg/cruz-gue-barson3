@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Runestone Ritual</title>
+
+<style>
+body {
+  font-family: 'Courier New', monospace;
+  background: #1a1a1a url('stone_background.jpg') no-repeat center center fixed;
+  background-size: cover;
+  text-align: center;
+  margin: 0;
+  padding: 10px 20px;
+  color: #d4d4d4;
+  position: relative;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0,0,0,0.85);
+  z-index: 0;
+  pointer-events: none;
+}
+
+h1 {
+  margin-top: 5px;
+  margin-bottom: 10px;
+  color: #c9a961;
+  text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+  font-family: 'Courier New', monospace;
+  font-weight: bold;
+  letter-spacing: 2px;
+  position: relative;
+  z-index: 1;
+}
+
+
+#startMenu, #timeMenu, #gameOverMenu {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: linear-gradient(135deg, #2a1f1f 0%, #1a1515 100%);
+  padding: 40px;
+  border-radius: 15px;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.9), inset 0 0 20px rgba(201,169,97,0.1);
+  border: 3px solid #4a3520;
+  z-index: 1000;
+  color: #d4d4d4;
+}
+
+#startMenu h2, #timeMenu h2, #gameOverMenu h2 {
+  color: #c9a961;
+  text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+  font-family: 'Courier New', monospace;
+}
+
+#startMenu p {
+  color: #b8b8b8;
+}
+
+.menu-button {
+  background: linear-gradient(135deg, #4a3520 0%, #2a1f1f 100%);
+  color: #c9a961;
+  border: 2px solid #6b4d2e;
+  padding: 15px 30px;
+  font-size: 18px;
+  border-radius: 8px;
+  cursor: pointer;
+  margin: 10px;
+  transition: all 0.3s;
+  font-family: 'Courier New', monospace;
+  font-weight: bold;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.5);
+}
+
+.menu-button:hover {
+  background: linear-gradient(135deg, #6b4d2e 0%, #4a3520 100%);
+  color: #e6d4a3;
+  box-shadow: 0 6px 12px rgba(201,169,97,0.3);
+  transform: translateY(-2px);
+}
+
+.menu-button.time-option {
+  display: block;
+  width: 200px;
+  margin: 15px auto;
+}
+
+#overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0,0,0,0.85);
+  z-index: 999;
+  display: none;
+}
+
+#overlay.game-active {
+  display: none;
+}
+
+.hidden {
+  display: none !important;
+}
+
+
+#gameBox {
+  display: none;
+  position: relative;
+  z-index: 1;
+}
+
+#gameBox.active {
+  display: block;
+}
+
+#gameInfo {
+  display: flex;
+  justify-content: center;
+  gap: 40px;
+  margin: 10px 0;
+  font-size: 20px;
+  font-weight: bold;
+  font-family: 'Courier New', monospace;
+  color: #c9a961;
+  text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+}
+
+#timer {
+  color: #d65c5c;
+}
+
+#timer.warning {
+  animation: pulse 1s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+#game {
+  display: flex;
+  justify-content: center;
+  gap: 40px;
+  margin-top: 50px;
+}
+
+
+#grid {
+  display: grid;
+  grid-template-columns: repeat(6, 50px);
+  grid-template-rows: repeat(6, 50px);
+  gap: 4px;
+  background: linear-gradient(135deg, #1a1515 0%, #2a1f1f 100%);
+  padding: 4px;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.9), inset 0 0 20px rgba(0,0,0,0.8);
+  border: 2px solid #4a3520;
+  width: fit-content;
+  height: fit-content;
+  margin-top: 80px;
+}
+
+.cell {
+  width: 50px;
+  height: 50px;
+  background: linear-gradient(135deg, #3a3030 0%, #2a2525 100%);
+  border-radius: 6px;
+  transition: background 0.2s ease;
+  box-shadow: inset 0 2px 4px rgba(0,0,0,0.5);
+  border: 1px solid #1a1515;
+}
+
+.filled {
+  cursor: grab;
+}
+
+.filled:active {
+  cursor: grabbing;
+}
+
+.correct {
+  background: radial-gradient(circle, #3a5f3a 0%, #2a4a2a 100%) !important;
+  box-shadow: 0 0 15px rgba(46,204,113,0.6), inset 0 0 10px rgba(46,204,113,0.3) !important;
+  border-color: #2ecc71 !important;
+}
+
+.incorrect {
+  background: radial-gradient(circle, #5f2a2a 0%, #4a1a1a 100%) !important;
+  box-shadow: 0 0 15px rgba(231,76,60,0.6), inset 0 0 10px rgba(231,76,60,0.3) !important;
+  border-color: #e74c3c !important;
+}
+
+.perfect {
+  background: radial-gradient(circle, #6b5020 0%, #4a3520 100%) !important;
+  box-shadow: 0 0 20px rgba(201,169,97,0.8), inset 0 0 15px rgba(243,156,18,0.5) !important;
+  border-color: #c9a961 !important;
+  animation: goldGlow 1.5s ease-in-out infinite;
+}
+
+@keyframes goldGlow {
+  0%, 100% { 
+    box-shadow: 0 0 20px rgba(201,169,97,0.8), inset 0 0 15px rgba(243,156,18,0.5);
+  }
+  50% { 
+    box-shadow: 0 0 30px rgba(201,169,97,1), inset 0 0 20px rgba(243,156,18,0.7);
+  }
+}
+
+.preview {
+  background: radial-gradient(circle, #4a4a5a 0%, #3a3a4a 100%) !important;
+  opacity: 0.7;
+  box-shadow: 0 0 10px rgba(149,165,166,0.5) !important;
+}
+
+.removing {
+  background: radial-gradient(circle, #5a4a4a 0%, #4a3a3a 100%) !important;
+  opacity: 0.7;
+  box-shadow: 0 0 10px rgba(231,76,60,0.4) !important;
+}
+
+
+#shapes {
+  display: flex;
+  flex-direction: column;
+  gap: 25px;
+}
+
+.shape {
+  display: grid;
+  gap: 4px;
+  cursor: grab;
+  transition: opacity 0.3s ease;
+}
+
+.shape.used {
+  opacity: 0.3;
+  pointer-events: none;
+}
+
+.block {
+  width: 30px;
+  height: 30px;
+  background: radial-gradient(circle, #8b5a3c 0%, #5a3520 100%);
+  border-radius: 5px;
+  box-shadow: 0 3px 6px rgba(0,0,0,0.6), inset 0 1px 2px rgba(201,169,97,0.3);
+  border: 2px solid #4a3520;
+  position: relative;
+}
+
+.block::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 12px;
+  height: 12px;
+  background: radial-gradient(circle, rgba(201,169,97,0.6) 0%, transparent 70%);
+  border-radius: 50%;
+}
+
+
+#finalScore {
+  font-size: 48px;
+  color: #c9a961;
+  margin: 20px 0;
+  text-shadow: 2px 2px 8px rgba(0,0,0,0.9), 0 0 20px rgba(201,169,97,0.5);
+  font-family: 'Courier New', monospace;
+}
+
+#aboutLink {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 1001;
+}
+
+#aboutLink a {
+  display: inline-block;
+  padding: 12px 24px;
+  background: linear-gradient(135deg, rgba(42, 31, 31, 0.9) 0%, rgba(26, 21, 21, 0.9) 100%);
+  border: 2px solid #6b4d2e;
+  border-radius: 8px;
+  color: #c9a961;
+  text-decoration: none;
+  font-family: 'Courier New', monospace;
+  font-size: 14px;
+  font-weight: bold;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.6);
+  transition: all 0.3s ease;
+}
+
+#aboutLink a:hover {
+  background: linear-gradient(135deg, rgba(107, 77, 46, 0.9) 0%, rgba(74, 53, 32, 0.9) 100%);
+  color: #e6d4a3;
+  box-shadow: 0 6px 12px rgba(201,169,97,0.4);
+  transform: translateY(-2px);
+}
+</style>
+</head>
+
+<body>
+
+<h1>Runestone Ritual</h1>
+
+<div id="aboutLink">
+  <a href="About.html">About the Authors</a>
+</div>
+
+<div id="startMenu">
+  <h2>Welcome to the Runestone Ritual.</h2>
+  <p>Match the hidden pattern by placing the stone tablets on the grid. If it is red, it is incorrect. If it is green, the correct tiles are covered, but the shape used is incorrect. If it is gold, the shape is in the right position. </p>
+  <button class="menu-button" onclick="showTimeMenu()">Start Game</button>
+</div>
+
+
+<div id="timeMenu" class="hidden">
+  <h2>Select Time Limit</h2>
+  <button class="menu-button time-option" onclick="startGame(120)">2 Minutes</button>
+  <button class="menu-button time-option" onclick="startGame(180)">3 Minutes</button>
+  <button class="menu-button time-option" onclick="startGame(300)">5 Minutes</button>
+</div>
+
+
+<div id="gameOverMenu" class="hidden">
+  <h2>Time's Up!</h2>
+  <div id="finalScore"></div>
+  <button class="menu-button" onclick="showTimeMenu()">Play Again</button>
+</div>
+
+<div id="overlay"></div>
+
+
+<div id="gameBox">
+  <div id="gameInfo">
+    <div id="score">Puzzles Solved: 0</div>
+    <div id="timer">Time: 0:00</div>
+  </div>
+
+  <div id="game">
+    <div id="grid"></div>
+    <div id="shapes"></div>
+  </div>
+</div>
+
+<script>
+const size = 6;
+const grid = document.getElementById("grid");
+const shapeBox = document.getElementById("shapes");
+const scoreText = document.getElementById("score");
+const timerText = document.getElementById("timer");
+const gameBox = document.getElementById("gameBox");
+const startMenu = document.getElementById("startMenu");
+const timeMenu = document.getElementById("timeMenu");
+const gameOverMenu = document.getElementById("gameOverMenu");
+const overlay = document.getElementById("overlay");
+
+let cells = [];
+let answer = [];
+let answerShapes = [];
+let offset = { row: 0, col: 0 };
+let activeShape = null;
+let draggingFromGrid = false;
+let placed = [];
+let score = 0;
+let shapes = [];
+
+
+let time = 0;
+let timer = null;
+let playing = false;
+
+
+const pieces = [
+  [[1,1,1]],
+  [[1,1],[1,1]],
+  [[1],[1],[1]],
+  [[1,0],[1,1]],
+  [[1,1,0],[0,1,1]],
+  [[1,1,1,1]],
+  [[1],[1],[1],[1]],
+  [[0,1],[1,1]],
+  [[0,1,1],[1,1,0]],
+  [[1,1],[1,0]],
+  [[1,1,1],[0,1,0]],
+  [[1,0,0],[1,1,1]],
+  [[0,0,1],[1,1,1]],
+  [[1,1],[0,1]],
+  [[0,1],[1,1],[1,0]],
+];
+
+
+function showTimeMenu() {
+  startMenu.classList.add('hidden');
+  gameOverMenu.classList.add('hidden');
+  timeMenu.classList.remove('hidden');
+  overlay.style.display = 'block';
+}
+
+function startGame(seconds) {
+  
+  timeMenu.classList.add('hidden');
+  overlay.style.display = 'none';
+  gameBox.classList.add('active');
+  
+  
+  score = 0;
+  time = seconds;
+  playing = true;
+  
+  updateScore();
+  updateTimer();
+  
+  
+  timer = setInterval(() => {
+    time--;
+    updateTimer();
+    
+    if (time <= 30) {
+      timerText.classList.add('warning');
+    }
+    
+    if (time <= 0) {
+      endGame();
+    }
+  }, 1000);
+  
+  
+  newPuzzle();
+}
+
+function endGame() {
+  clearInterval(timer);
+  playing = false;
+  
+  
+  gameBox.classList.remove('active');
+  overlay.style.display = 'block';
+  gameOverMenu.classList.remove('hidden');
+  
+  document.getElementById('finalScore').textContent = `${score} Puzzle${score !== 1 ? 's' : ''} Solved!`;
+}
+
+function updateTimer() {
+  const minutes = Math.floor(time / 60);
+  const seconds = time % 60;
+  timerText.textContent = `Time: ${minutes}:${seconds.toString().padStart(2, '0')}`;
+}
+
+function updateScore() {
+  scoreText.textContent = `Puzzles Solved: ${score}`;
+}
+
+
+function newPuzzle() {
+  grid.innerHTML = "";
+  cells = [];
+  placed = [];
+  
+  pickShapes();
+  
+  for (let r = 0; r < size; r++) {
+    cells[r] = [];
+    for (let c = 0; c < size; c++) {
+      const cell = document.createElement("div");
+      cell.classList.add("cell");
+      cell.dataset.row = r;
+      cell.dataset.col = c;
+      cell.draggable = false;
+      grid.appendChild(cell);
+      cells[r][c] = null;
+    }
+  }
+  
+  makeAnswer();
+  createShapes();
+}
+
+function pickShapes() {
+  const shuffled = [...pieces].sort(() => Math.random() - 0.5);
+  shapes = shuffled.slice(0, 6);
+}
+
+function makeAnswer() {
+  answer = [];
+  answerShapes = [];
+  
+  for (let r = 0; r < size; r++) {
+    answer[r] = [];
+    for (let c = 0; c < size; c++) {
+      answer[r][c] = -1;
+    }
+  }
+  
+  const shapeOrder = [0, 1, 2, 3, 4, 5].sort(() => Math.random() - 0.5);
+  
+  let attempts = 0;
+  const maxAttempts = 200;
+  
+  while (attempts < maxAttempts) {
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        answer[r][c] = -1;
+      }
+    }
+    answerShapes = [];
+    
+    let allPlaced = true;
+    
+    for (let i = 0; i < shapeOrder.length; i++) {
+      const shapeIndex = shapeOrder[i];
+      const template = shapes[shapeIndex];
+      let placed = false;
+      let shapeAttempts = 0;
+      
+      while (!placed && shapeAttempts < 100) {
+        const row = Math.floor(Math.random() * size);
+        const col = Math.floor(Math.random() * size);
+        
+        if (canPlaceSolution(template, row, col)) {
+          placeSolutionShape(template, row, col, shapeIndex);
+          answerShapes.push({
+            shapeIndex: shapeIndex,
+            row: row,
+            col: col
+          });
+          placed = true;
+        }
+        shapeAttempts++;
+      }
+      
+      if (!placed) {
+        allPlaced = false;
+        break;
+      }
+    }
+    
+    if (allPlaced) {
+      return;
+    }
+    
+    attempts++;
+  }
+  
+  pickShapes();
+  makeAnswer();
+}
+
+function canPlaceSolution(template, row, col) {
+  for (let r = 0; r < template.length; r++) {
+    for (let c = 0; c < template[r].length; c++) {
+      if (template[r][c] === 1) {
+        if (
+          row + r < 0 ||
+          col + c < 0 ||
+          row + r >= size ||
+          col + c >= size ||
+          answer[row+r][col+c] !== -1
+        ) {
+          return false;
+        }
+      }
+    }
+  }
+  return true;
+}
+
+function placeSolutionShape(template, row, col, shapeIndex) {
+  for (let r = 0; r < template.length; r++) {
+    for (let c = 0; c < template[r].length; c++) {
+      if (template[r][c] === 1) {
+        answer[row+r][col+c] = shapeIndex;
+      }
+    }
+  }
+}
+
+function createShapes() {
+  shapeBox.innerHTML = "";
+  
+  shapes.forEach((template, index) => {
+    const shape = document.createElement("div");
+    shape.classList.add("shape");
+    shape.draggable = true;
+    shape.dataset.shape = JSON.stringify(template);
+    shape.dataset.shapeIndex = index;
+
+    shape.style.gridTemplateColumns = `repeat(${template[0].length}, 30px)`;
+
+    template.forEach(row => {
+      row.forEach(cell => {
+        const block = document.createElement("div");
+        if (cell === 1) block.classList.add("block");
+        shape.appendChild(block);
+      });
+    });
+
+    shape.addEventListener("dragstart", e => {
+      e.dataTransfer.setData("shape", shape.dataset.shape);
+      e.dataTransfer.setData("shapeIndex", index);
+      activeShape = template;
+      draggingFromGrid = false;
+      
+      const rect = shape.getBoundingClientRect();
+      const blockSize = 34;
+      
+      const offsetX = e.clientX - rect.left;
+      const offsetY = e.clientY - rect.top;
+      
+      offset.col = Math.floor(offsetX / blockSize);
+      offset.row = Math.floor(offsetY / blockSize);
+    });
+
+    shape.addEventListener("dragend", e => {
+      clearPreview();
+      activeShape = null;
+    });
+
+    shapeBox.appendChild(shape);
+  });
+}
+
+
+// Global dragend to ensure preview always clears
+document.addEventListener("dragend", e => {
+  clearPreview();
+  activeShape = null;
+});
+let draggedShapeId = null;
+let originalShapePosition = null;
+
+grid.addEventListener("mousedown", e => {
+  const cell = e.target;
+  if (cell.classList.contains("filled") && cell.dataset.shapeId) {
+    const shapeId = parseInt(cell.dataset.shapeId);
+    
+    const placedShape = placed.find(s => s.id === shapeId);
+    if (!placedShape) return;
+    
+    highlightShape(placedShape, 'removing');
+    
+    cell.draggable = true;
+    draggedShapeId = shapeId;
+    
+    originalShapePosition = {
+      template: placedShape.template,
+      row: placedShape.row,
+      col: placedShape.col,
+      originalIndex: placedShape.originalIndex
+    };
+    
+    cell.addEventListener("dragstart", function dragStartHandler(e) {
+      draggingFromGrid = true;
+      activeShape = placedShape.template;
+      
+      // Create invisible drag image
+      const img = document.createElement('img');
+      img.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+      e.dataTransfer.setDragImage(img, 0, 0);
+      
+      e.dataTransfer.setData("shape", JSON.stringify(placedShape.template));
+      e.dataTransfer.setData("shapeIndex", placedShape.originalIndex);
+      
+      const clickedRow = parseInt(cell.dataset.row);
+      const clickedCol = parseInt(cell.dataset.col);
+      offset.row = clickedRow - placedShape.row;
+      offset.col = clickedCol - placedShape.col;
+      
+      removeShape(shapeId);
+      
+      const shapeElement = shapeBox.children[placedShape.originalIndex];
+      shapeElement.classList.remove("used");
+      
+      cell.draggable = false;
+      cell.removeEventListener("dragstart", dragStartHandler);
+    });
+  }
+});
+
+grid.addEventListener("mouseup", e => {
+  clearHighlight();
+});
+
+grid.addEventListener("dragover", e => {
+  e.preventDefault();
+  
+  if (activeShape) {
+    const rect = grid.getBoundingClientRect();
+    const cellSize = 54;
+
+    const col = Math.floor((e.clientX - rect.left) / cellSize);
+    const row = Math.floor((e.clientY - rect.top) / cellSize);
+
+    const adjustedRow = row - offset.row;
+    const adjustedCol = col - offset.col;
+
+    showPreview(activeShape, adjustedRow, adjustedCol);
+  }
+});
+
+grid.addEventListener("dragleave", e => {
+  // Only clear if we're actually leaving the grid, not just moving to a child element
+  if (e.target === grid) {
+    clearPreview();
+  }
+});
+
+grid.addEventListener("drop", e => {
+  e.preventDefault();
+
+  const shapeData = e.dataTransfer.getData("shape");
+  const shapeIndex = parseInt(e.dataTransfer.getData("shapeIndex"));
+  if (!shapeData) return;
+
+  const template = JSON.parse(shapeData);
+
+  const rect = grid.getBoundingClientRect();
+  const cellSize = 54;
+
+  const col = Math.floor((e.clientX - rect.left) / cellSize);
+  const row = Math.floor((e.clientY - rect.top) / cellSize);
+
+  const adjustedRow = row - offset.row;
+  const adjustedCol = col - offset.col;
+
+  clearPreview();
+
+  if (canPlace(template, adjustedRow, adjustedCol)) {
+    placeShape(template, adjustedRow, adjustedCol, shapeIndex);
+    
+    const shapeElement = shapeBox.children[shapeIndex];
+    shapeElement.classList.add("used");
+    
+    checkSolution();
+  } else if (draggingFromGrid && originalShapePosition !== null) {
+    placeShape(originalShapePosition.template, originalShapePosition.row, originalShapePosition.col, originalShapePosition.originalIndex);
+    const shapeElement = shapeBox.children[originalShapePosition.originalIndex];
+    shapeElement.classList.add("used");
+  }
+  
+  draggingFromGrid = false;
+  draggedShapeId = null;
+  originalShapePosition = null;
+});
+
+function highlightShape(placedShape, className) {
+  const template = placedShape.template;
+  const row = placedShape.row;
+  const col = placedShape.col;
+  
+  for (let r = 0; r < template.length; r++) {
+    for (let c = 0; c < template[r].length; c++) {
+      if (template[r][c] === 1) {
+        const cell = document.querySelector(
+          `[data-row='${row+r}'][data-col='${col+c}']`
+        );
+        if (cell) {
+          cell.classList.add(className);
+        }
+      }
+    }
+  }
+}
+
+function clearHighlight() {
+  document.querySelectorAll('.removing').forEach(cell => {
+    cell.classList.remove('removing');
+  });
+}
+
+function removeShape(shapeId) {
+  const placedShape = placed.find(s => s.id === shapeId);
+  if (!placedShape) return;
+  
+  const template = placedShape.template;
+  const row = placedShape.row;
+  const col = placedShape.col;
+  
+  for (let r = 0; r < template.length; r++) {
+    for (let c = 0; c < template[r].length; c++) {
+      if (template[r][c] === 1) {
+        cells[row+r][col+c] = null;
+        const cell = document.querySelector(
+          `[data-row='${row+r}'][data-col='${col+c}']`
+        );
+        if (cell) {
+          cell.classList.remove('filled', 'removing', 'correct', 'incorrect', 'perfect');
+          delete cell.dataset.shapeId;
+        }
+      }
+    }
+  }
+  
+  placed = placed.filter(s => s.id !== shapeId);
+  updateFeedback();
+}
+
+function showPreview(template, row, col) {
+  clearPreview();
+  
+  for (let r = 0; r < template.length; r++) {
+    for (let c = 0; c < template[r].length; c++) {
+      if (template[r][c] === 1) {
+        if (row + r >= 0 && row + r < size && 
+            col + c >= 0 && col + c < size) {
+          const cell = document.querySelector(
+            `[data-row='${row+r}'][data-col='${col+c}']`
+          );
+          
+          if (cell && !cell.classList.contains('filled')) {
+            cell.classList.add('preview');
+          }
+        }
+      }
+    }
+  }
+}
+
+function clearPreview() {
+  document.querySelectorAll('.preview').forEach(cell => {
+    cell.classList.remove('preview');
+  });
+}
+
+function canPlace(template, row, col) {
+  for (let r = 0; r < template.length; r++) {
+    for (let c = 0; c < template[r].length; c++) {
+      if (template[r][c] === 1) {
+        if (
+          row + r < 0 ||
+          col + c < 0 ||
+          row + r >= size ||
+          col + c >= size ||
+          cells[row+r][col+c] !== null
+        ) {
+          return false;
+        }
+      }
+    }
+  }
+  return true;
+}
+
+function placeShape(template, row, col, originalIndex) {
+  const shapeId = Date.now();
+  
+  placed.push({
+    id: shapeId,
+    template: template,
+    row: row,
+    col: col,
+    originalIndex: originalIndex
+  });
+  
+  for (let r = 0; r < template.length; r++) {
+    for (let c = 0; c < template[r].length; c++) {
+      if (template[r][c] === 1) {
+        cells[row+r][col+c] = shapeId;
+        const cell = document.querySelector(
+          `[data-row='${row+r}'][data-col='${col+c}']`
+        );
+        cell.classList.add("filled");
+        cell.dataset.shapeId = shapeId;
+      }
+    }
+  }
+  
+  updateFeedback();
+  
+  return shapeId;
+}
+
+function isShapePerfect(placedShape) {
+  const solutionShape = answerShapes.find(s => s.shapeIndex === placedShape.originalIndex);
+  if (!solutionShape) return false;
+  
+  return solutionShape.row === placedShape.row && solutionShape.col === placedShape.col;
+}
+
+function updateFeedback() {
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      const cell = document.querySelector(`[data-row='${r}'][data-col='${c}']`);
+      
+      cell.classList.remove('correct', 'incorrect', 'perfect');
+      
+      const isFilledByPlayer = cells[r][c] !== null;
+      const shouldBeFilled = answer[r][c] !== -1;
+      
+      if (isFilledByPlayer && shouldBeFilled) {
+        cell.classList.add('correct');
+      } else if (isFilledByPlayer && !shouldBeFilled) {
+        cell.classList.add('incorrect');
+      }
+    }
+  }
+  
+  placed.forEach(placedShape => {
+    if (isShapePerfect(placedShape)) {
+      const template = placedShape.template;
+      const row = placedShape.row;
+      const col = placedShape.col;
+      
+      for (let r = 0; r < template.length; r++) {
+        for (let c = 0; c < template[r].length; c++) {
+          if (template[r][c] === 1) {
+            const cell = document.querySelector(
+              `[data-row='${row+r}'][data-col='${col+c}']`
+            );
+            if (cell) {
+              cell.classList.remove('correct', 'incorrect');
+              cell.classList.add('perfect');
+            }
+          }
+        }
+      }
+    }
+  });
+}
+
+function checkSolution() {
+  if (!playing) return;
+  
+  let isCorrect = true;
+  
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      const isFilledByPlayer = cells[r][c] !== null;
+      const shouldBeFilled = answer[r][c] !== -1;
+      
+      if (isFilledByPlayer !== shouldBeFilled) {
+        isCorrect = false;
+        break;
+      }
+    }
+    if (!isCorrect) break;
+  }
+  
+  if (isCorrect) {
+    score++;
+    updateScore();
+    
+    
+    setTimeout(() => {
+      newPuzzle();
+    }, 500);
+  }
+}
+</script>
+
+</body>
+</html>
